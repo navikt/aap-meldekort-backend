@@ -71,6 +71,7 @@ fun startHttpServer(
         val påkrevdeRollerMotor = if (Miljø.erProd()) listOf(TeamAap.id) else emptyList() 
         
         install(StatusPages, StatusPagesConfigHelper.setup())
+        install(RequestLoggerPlugin)
 
         routing {
             authenticate(IdentityProvider.TOKENX.value) {
