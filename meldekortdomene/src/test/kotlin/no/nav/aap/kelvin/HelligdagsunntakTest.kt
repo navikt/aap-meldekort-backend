@@ -15,6 +15,7 @@ class HelligdagsunntakTest {
     fun `prodmiljø har meldedagsunntak for 2025-12-22`() {
         val prodUnntak = helligdagsunntakJustertMeldedag(erProd = true)
         assertThat(prodUnntak).containsEntry(LocalDate.of(2025, 12, 22), LocalDate.of(2025, 12, 17))
+        assertThat(prodUnntak).containsEntry(LocalDate.of(2026, 12, 21), LocalDate.of(2026, 12, 16))
     }
 
     @Test
