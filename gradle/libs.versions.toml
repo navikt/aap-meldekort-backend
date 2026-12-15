@@ -1,8 +1,8 @@
 [versions]
-komponenter = "3.0.7"
+komponenter = "3.0.8"
 tilgang = "1.0.247"
-behandlingsflyt = "0.0.687"
-arenaoppslag = "0.7.42"
+behandlingsflyt = "0.0.688"
+arenaoppslag = "0.7.43"
 
 [libraries]
 # Kelvin
