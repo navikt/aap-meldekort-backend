@@ -14,7 +14,8 @@ data class Varsel(
     val status: VarselStatus,
     val forPeriode: Periode,
     val opprettet: Instant,
-    val sistEndret: Instant
+    val sistEndret: Instant,
+    val sendtTidspunkt: Instant? = null
 )
 
 @JvmInline

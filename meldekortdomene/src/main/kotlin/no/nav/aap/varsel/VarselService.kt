@@ -174,13 +174,6 @@ class VarselService(
             )
         }
 
-        varselRepository.upsert(
-            varsel.copy(
-                status = VarselStatus.SENDT,
-                sistEndret = Instant.now(clock),
-            )
-        )
-
         val brukerId = kelvinSakRepository.hentIdenter(varsel.saksnummer).let { identer ->
             identer.firstOrNull { it.aktiv ?: false } ?: identer.first()
         }
@@ -194,6 +187,8 @@ class VarselService(
             varselTekster = varselTekster,
             lenke = requiredConfigForKey("aap.meldekort.lenke")
         )
+
+        varselRepository.markerSomSendt(varsel.varselId, Instant.now(clock))
     }
 
     fun inaktiverVarslerForUtfylling(utfylling: Utfylling) {
