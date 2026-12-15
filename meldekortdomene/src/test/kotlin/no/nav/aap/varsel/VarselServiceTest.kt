@@ -37,6 +37,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.*
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 
 class VarselServiceTest {
 
@@ -149,7 +150,7 @@ class VarselServiceTest {
     }
 
     @Test
-    fun `sender varsel på aktiv ident`() {
+    fun `varsler aktiv ident og registrerer tidspunktet først ved vellykket sending`() {
         dataSource.transaction { connection ->
             val varselRepository = VarselRepositoryPostgres(connection)
 
@@ -179,8 +180,17 @@ class VarselServiceTest {
                 KelvinSakStatus.LØPENDE
             )
 
-            varselService(connection, clockMedTid(LocalDateTime.of(2025, 7, 28, 9, 0)))
-                .sendPlanlagteVarsler()
+            val sendeklokke = clockMedTid(LocalDateTime.of(2025, 7, 28, 9, 5))
+            val service = varselService(connection, sendeklokke)
+            every { varselGateway.sendVarsel(ident2, any(), any(), any()) } throws IllegalStateException("Kafka-feil")
+
+            assertFailsWith<IllegalStateException> { service.sendPlanlagteVarsler() }
+            val ikkeSendt = varselRepository.hentVarsler(saksnummer).single()
+            assertThat(ikkeSendt.status).isEqualTo(VarselStatus.PLANLAGT)
+            assertThat(ikkeSendt.sendtTidspunkt).isNull()
+
+            every { varselGateway.sendVarsel(ident2, any(), any(), any()) } just Runs
+            service.sendPlanlagteVarsler()
 
             assertVarsler(
                 varselRepository,
@@ -192,7 +202,9 @@ class VarselServiceTest {
                 )
             )
 
-            verify(exactly = 1) { varselGateway.sendVarsel(ident2, any(), any(), any()) }
+            assertThat(varselRepository.hentVarsler(saksnummer).single().sendtTidspunkt)
+                .isEqualTo(sendeklokke.instant())
+            verify(exactly = 2) { varselGateway.sendVarsel(ident2, any(), any(), any()) }
         }
     }
 
@@ -377,8 +389,8 @@ class VarselServiceTest {
                 )
             )
 
-            varselService(connection, clockMedTid(LocalDateTime.of(2025, 7, 14, 10, 0)))
-                .sendPlanlagteVarsler()
+            val sendeklokke = clockMedTid(LocalDateTime.of(2025, 7, 14, 10, 0))
+            varselService(connection, sendeklokke).sendPlanlagteVarsler()
 
             verify(exactly = 1) { varselGateway.sendVarsel(ident, any(), any(), any()) }
 
@@ -431,6 +443,8 @@ class VarselServiceTest {
                     status = VarselStatus.PLANLAGT
                 )
             )
+            val inaktivert = varselRepository.hentVarsler(saksnummer).single { it.status == VarselStatus.INAKTIVERT }
+            assertThat(inaktivert.sendtTidspunkt).isEqualTo(sendeklokke.instant())
         }
     }
 

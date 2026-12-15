@@ -83,6 +83,7 @@ class VarselRepositoryPostgresTest {
                 forPeriode = Periode(LocalDate.of(2021, 2, 3), LocalDate.of(2021, 3, 12)),
                 opprettet = varsel.opprettet.plus(1, ChronoUnit.DAYS),
                 sistEndret = varsel.sistEndret.plus(2, ChronoUnit.DAYS),
+                sendtTidspunkt = varsel.sistEndret.plus(4, ChronoUnit.DAYS),
             )
 
             varselRepo.upsert(oppdatertVarsel)
@@ -105,6 +106,56 @@ class VarselRepositoryPostgresTest {
             varselRepo.hentVarsler(urelatertVarsel.saksnummer).also { varsler ->
                 assertThat(varsler).containsExactly(urelatertVarsel)
             }
+        }
+    }
+
+    @Test
+    fun `markerer bare et planlagt varsel som sendt`() {
+        val saksnummer = Fagsaknummer("123")
+
+        dataSource.transaction { connection ->
+            val varselRepo = VarselRepositoryPostgres(connection)
+            opprettSak(KelvinSakRepositoryPostgres(connection), saksnummer)
+            val varsel = byggVarsel(saksnummer = saksnummer)
+            varselRepo.upsert(varsel)
+            val sendtTidspunkt = varsel.sendingstidspunkt.plusSeconds(60)
+
+            varselRepo.markerSomSendt(varsel.varselId, sendtTidspunkt)
+
+            assertThrows<IllegalStateException> {
+                varselRepo.markerSomSendt(varsel.varselId, sendtTidspunkt.plusSeconds(60))
+            }
+            assertThat(varselRepo.hentVarsler(saksnummer)).containsExactly(
+                varsel.copy(
+                    status = VarselStatus.SENDT,
+                    sistEndret = sendtTidspunkt,
+                    sendtTidspunkt = sendtTidspunkt
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `tilbakefyller sendetidspunkt bare for sendte varsler`() {
+        val saksnummer = Fagsaknummer("123")
+
+        dataSource.transaction { connection ->
+            val varselRepo = VarselRepositoryPostgres(connection)
+            opprettSak(KelvinSakRepositoryPostgres(connection), saksnummer)
+            val sendt = byggVarsel(saksnummer = saksnummer, status = VarselStatus.SENDT)
+            val inaktivert = byggVarsel(saksnummer = saksnummer, status = VarselStatus.INAKTIVERT)
+            val planlagt = byggVarsel(saksnummer = saksnummer)
+            listOf(sendt, inaktivert, planlagt).forEach(varselRepo::upsert)
+
+            connection.execute("alter table varsel drop column sendt_tidspunkt")
+            val migrering = checkNotNull(javaClass.getResource("/flyway/V1.38__legg_til_sendt_tidspunkt.sql"))
+            connection.execute(migrering.readText())
+
+            assertThat(varselRepo.hentVarsler(saksnummer)).containsExactlyInAnyOrder(
+                sendt.copy(sendtTidspunkt = sendt.sistEndret),
+                inaktivert,
+                planlagt
+            )
         }
     }
 

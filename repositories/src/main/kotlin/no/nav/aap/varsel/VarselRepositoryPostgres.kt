@@ -29,8 +29,8 @@ class VarselRepositoryPostgres(private val connection: DBConnection) : VarselRep
     override fun upsert(varsel: Varsel) {
         connection.execute(
             """
-            insert into varsel (varsel_id, type_varsel, type_varsel_om, saksnummer, sendingstidspunkt, status, for_periode, opprettet, sist_endret)
-            values (?, ?, ?, ?, ?, ?, ?::daterange, ?, ?)
+            insert into varsel (varsel_id, type_varsel, type_varsel_om, saksnummer, sendingstidspunkt, status, for_periode, opprettet, sist_endret, sendt_tidspunkt)
+            values (?, ?, ?, ?, ?, ?, ?::daterange, ?, ?, ?)
             on conflict (varsel_id)
             do update set
                 type_varsel = excluded.type_varsel, 
@@ -40,7 +40,8 @@ class VarselRepositoryPostgres(private val connection: DBConnection) : VarselRep
                 status = excluded.status, 
                 for_periode = excluded.for_periode, 
                 opprettet = excluded.opprettet, 
-                sist_endret = excluded.sist_endret
+                sist_endret = excluded.sist_endret,
+                sendt_tidspunkt = excluded.sendt_tidspunkt
         """
         ) {
             setParams {
@@ -53,6 +54,26 @@ class VarselRepositoryPostgres(private val connection: DBConnection) : VarselRep
                 setPeriode(7, no.nav.aap.komponenter.type.Periode(varsel.forPeriode.fom, varsel.forPeriode.tom))
                 setInstant(8, varsel.opprettet)
                 setInstant(9, varsel.sistEndret)
+                setInstant(10, varsel.sendtTidspunkt)
+            }
+        }
+    }
+
+    override fun markerSomSendt(varselId: VarselId, sendtTidspunkt: Instant) {
+        connection.execute(
+            """
+            update varsel
+            set status = 'SENDT', sendt_tidspunkt = ?, sist_endret = ?
+            where varsel_id = ? and status = 'PLANLAGT'
+            """
+        ) {
+            setParams {
+                setInstant(1, sendtTidspunkt)
+                setInstant(2, sendtTidspunkt)
+                setUUID(3, varselId.id)
+            }
+            setResultValidator {
+                check(it == 1) { "Forventet å markere ett planlagt varsel som sendt, men oppdaterte $it rader" }
             }
         }
     }
@@ -102,7 +123,8 @@ class VarselRepositoryPostgres(private val connection: DBConnection) : VarselRep
             status = row.getEnum("status"),
             forPeriode = row.getPeriode("for_periode").let { dbPeriode -> Periode(dbPeriode.fom, dbPeriode.tom) },
             opprettet = row.getInstant("opprettet"),
-            sistEndret = row.getInstant("sist_endret")
+            sistEndret = row.getInstant("sist_endret"),
+            sendtTidspunkt = row.getInstantOrNull("sendt_tidspunkt")
         )
     }
 
