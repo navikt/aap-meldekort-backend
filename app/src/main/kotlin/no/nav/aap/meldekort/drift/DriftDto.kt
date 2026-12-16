@@ -82,7 +82,8 @@ internal data class VarselDriftsinfo(
     val status: String,
     val forPeriode: Periode,
     val opprettet: Instant,
-    val sistEndret: Instant
+    val sistEndret: Instant,
+    val sendtTidspunkt: Instant?,
 ) {
     companion object {
         fun fra(varsel: Varsel) = VarselDriftsinfo(
@@ -94,7 +95,8 @@ internal data class VarselDriftsinfo(
             varsel.status.name,
             varsel.forPeriode,
             varsel.opprettet,
-            varsel.sistEndret
+            varsel.sistEndret,
+            varsel.sendtTidspunkt,
         )
     }
 }
