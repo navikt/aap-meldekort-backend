@@ -95,7 +95,7 @@ dependencies {
     testImplementation(libs.dbconnect)
     testImplementation(libs.dbtest)
 
-    testImplementation(kelvinLibs.bundles.junit)
+    testImplementation(kelvinLibs.assertj.core)
     testImplementation(kotlin("test"))
     testImplementation(project(":lib-test"))
     testImplementation(libs.arenaoppslag.kontrakt)

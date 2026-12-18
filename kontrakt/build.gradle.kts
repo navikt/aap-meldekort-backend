@@ -12,7 +12,6 @@ dependencies {
     compileOnly(libs.tilgangApiKontrakt)
 
     testRuntimeOnly(libs.tilgangApiKontrakt)
-    testImplementation(kelvinLibs.bundles.junit)
     testImplementation(libs.json)
 }
 

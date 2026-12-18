@@ -22,7 +22,7 @@ dependencies {
     implementation(kelvinLibs.hikaricp)
 
     testImplementation(libs.dbtest)
-    testImplementation(kelvinLibs.bundles.junit)
+    testImplementation(kelvinLibs.assertj.core)
     testImplementation(kotlin("test"))
     testImplementation(project(":lib-test"))
     testImplementation(kelvinLibs.testcontainers.kafka)

@@ -1,3 +1,7 @@
+pluginManagement {
+    includeBuild("build-logic")
+}
+
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
@@ -13,16 +17,16 @@ include(
 )
 
 dependencyResolutionManagement {
-    // Felles for alle gradle prosjekter i repoet
     versionCatalogs {
         create("kelvinLibs") {
-            from("no.nav.aap.kelvin:version-catalog:3.0.5")
+            from("no.nav.aap.kelvin:version-catalog:3.0.7")
         }
     }
     @Suppress("UnstableApiUsage")
     repositories {
-        maven("https://github-package-registry-mirror.gc.nav.no/cached/maven-release")
+        maven("https://github-package-registry-mirror.gc.nav.no/cached/maven-release") {
+            content { includeGroupByRegex("no\\.nav\\..*") }
+        }
         mavenCentral()
     }
 }
-

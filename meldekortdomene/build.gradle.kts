@@ -14,7 +14,7 @@ dependencies {
     testImplementation(project(":repositories"))
     testImplementation(project(":lib-test"))
     testImplementation(libs.dbtest)
-    testImplementation(kelvinLibs.bundles.junit)
+    testImplementation(kelvinLibs.assertj.core)
     testImplementation(kelvinLibs.mockk)
     testImplementation(kotlin("test"))
 }
